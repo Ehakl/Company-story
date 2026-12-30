@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FileSure — Company Story</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="masthead">
+    <div class="container masthead-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <div>
+          <span class="brand-name">FileSure</span>
+          <span class="brand-tag">Company Story</span>
+        </div>
+      </div>
+      <div class="masthead-actions">
+        <button type="button" id="toggle-import-btn" class="btn btn-secondary" aria-expanded="false" aria-controls="import-panel">
+          Load JSON
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <section id="import-panel" class="import-panel" hidden aria-label="Import custom filings JSON">
+    <div class="container import-inner">
+      <div class="import-header">
+        <h2>Inspect another company's filings</h2>
+        <button type="button" id="close-import-btn" class="btn-text" aria-label="Close import panel">Close</button>
+      </div>
+      <p class="import-hint">Upload a <code>.json</code> file or paste JSON below. Invalid input will not replace the current story.</p>
+      <div class="import-controls">
+        <label class="file-label">
+          <span>Choose JSON file</span>
+          <input type="file" id="json-file-input" accept=".json,application/json" />
+        </label>
+        <button type="button" id="reset-default-btn" class="btn btn-secondary">Reset to Tarangini Packaging</button>
+      </div>
+      <label for="json-paste-input" class="sr-only">Paste filings JSON</label>
+      <textarea id="json-paste-input" rows="4" placeholder='{"company": "Example Pvt Ltd", "filings": [...]}'></textarea>
+      <div class="import-footer">
+        <button type="button" id="apply-json-btn" class="btn btn-primary">Load pasted JSON</button>
+        <div id="import-error" class="import-error" role="alert" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <main id="main-content" class="container main-content">
+    <div id="app-root">
+      <div class="skeleton-wrap" aria-busy="true" aria-label="Loading company filings">
+        <div class="skeleton skeleton-title"></div>
+        <div class="skeleton skeleton-lead"></div>
+        <div class="kpi-grid">
+          <div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p id="footer-note">Fictional company dataset for demonstration. Every figure is normalized from the raw MCA-style JSON without silent edits.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

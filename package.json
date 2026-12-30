@@ -1,0 +1,11 @@
+{
+  "name": "filesure-company-story",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Turns Indian company MCA filings into a clear, trustworthy 60-second story.",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "npx serve ."
+  }
+}
