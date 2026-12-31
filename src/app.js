@@ -228,7 +228,7 @@ function renderTimeline(story) {
     }
     if (g.fyStart !== null) lastFyStart = Math.max(lastFyStart ?? g.fyStart, g.fyStart);
 
-    const summary = g.filings.map((f) => `${f.form} (${f.id})`).join(' · ');
+    const summary = summarizeYearGroup(g.filings);
     const detailsHtml = g.filings.map((f) => {
       const dateLabel = f._date.valid ? f._date.iso : `Invalid date (${f.filed || 'missing'})`;
       return `<li><strong>${escapeHtml(f.form)}</strong> (${escapeHtml(f.id)}, ${escapeHtml(dateLabel)}): ${escapeHtml(describeFiling(f))}</li>`;
@@ -252,6 +252,26 @@ function renderTimeline(story) {
   }
 
   return `<ol class="timeline-list">${items.join('')}</ol>`;
+}
+
+function summarizeYearGroup(filings) {
+  const parts = [];
+  const accounts = filings.filter((f) => f.form.toLowerCase() === 'accounts');
+  const latestAcc = accounts[accounts.length - 1];
+  if (latestAcc) {
+    const rev = toINR(latestAcc.revenue, latestAcc.unit);
+    const prof = toINR(latestAcc.profit, latestAcc.unit);
+    if (rev.valid && prof.valid) {
+      const profText = prof.inr >= 0 ? `profit ${formatIndianCurrency(prof.inr)}` : `net loss ${formatIndianCurrency(prof.inr)}`;
+      parts.push(`${accounts.length > 1 ? 'Revised accounts: ' : ''}Revenue ${formatIndianCurrency(rev.inr)}, ${profText}.`);
+    }
+  }
+  for (const f of filings) {
+    const form = f.form.toLowerCase();
+    if (form === 'accounts') continue;
+    parts.push(describeFiling(f));
+  }
+  return parts.join(' ');
 }
 
 function describeFiling(f) {

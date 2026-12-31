@@ -89,7 +89,7 @@ export function renderFinancialChart(container, chartSeries, selectedIndex, onSe
           ${revBar}
           ${profBar}
           ${d.hasAnomaly ? `<circle cx="${cx}" cy="${padTop + 8}" r="4" fill="#92400e"><title>Flagged anomaly</title></circle>` : ''}
-          <text x="${cx}" y="${height - 16}" text-anchor="middle" font-size="11" fill="#143628" font-weight="${isSelected ? '700' : '500'}">${d.fy}</text>
+          <text x="${cx}" y="${height - 14}" text-anchor="middle" font-size="13" fill="#143628" font-weight="${isSelected ? '700' : '600'}">${d.fy}</text>
         </g>
       `;
     })

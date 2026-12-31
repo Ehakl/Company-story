@@ -135,18 +135,11 @@ function generateNarrative(company, filings, accounts, missingYears, findings) {
       ? `a net profit of ${formatIndianCurrency(lastAcc._profInr)}`
       : `a net loss of ${formatIndianCurrency(Math.abs(lastAcc._profInr))}`;
     parts.push(
-      `Reported revenue grew from ${formatIndianCurrency(firstAcc._revInr)} in FY ${firstAcc._fy.label} to ${formatIndianCurrency(lastAcc._revInr)} in FY ${lastAcc._fy.label}, with ${profitState} in the latest year.`
+      `Latest accounts (FY ${lastAcc._fy.label}) report ${formatIndianCurrency(lastAcc._revInr)} in revenue and ${profitState}, with ${findings.length} data-quality ${findings.length === 1 ? 'note' : 'notes'} flagged.`
     );
   } else if (lastAcc) {
     parts.push(
-      `The latest available accounts (FY ${lastAcc._fy.label}) report revenue of ${formatIndianCurrency(lastAcc._revInr)} and profit of ${formatIndianCurrency(lastAcc._profInr)}.`
-    );
-  }
-
-  const highIssues = findings.filter((f) => f.severity === 'high').length;
-  if (missingYears.length > 0 || highIssues > 0) {
-    parts.push(
-      `Our automated audit flagged ${findings.length} data-quality ${findings.length === 1 ? 'note' : 'notes'} (${highIssues} high-priority), including ${missingYears.length > 0 ? `missing accounts for FY ${missingYears.join(', ')} and ` : ''}anomalies preserved as filed for transparency.`
+      `Latest accounts (FY ${lastAcc._fy.label}) report revenue of ${formatIndianCurrency(lastAcc._revInr)} and profit of ${formatIndianCurrency(lastAcc._profInr)}.`
     );
   }
 
