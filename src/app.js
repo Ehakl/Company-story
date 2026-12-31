@@ -156,11 +156,32 @@ function renderTimeline(story) {
   if (story.timeline.length === 0) {
     return '<p class="section-sub">No filings to display.</p>';
   }
-  const items = story.timeline.map((f) => {
+  const items = [];
+  let lastFyStart = null;
+
+  for (const f of story.timeline) {
+    if (f._fy && lastFyStart !== null && f._fy.startYear > lastFyStart + 1) {
+      for (let y = lastFyStart + 1; y < f._fy.startYear; y++) {
+        const gapFy = `${y}-${String(y + 1).slice(-2)}`;
+        items.push(`
+          <li class="timeline-item is-gap">
+            <div class="timeline-card">
+              <div class="timeline-top">
+                <span class="timeline-form">Missing Financial Year <span class="badge badge-medium">Gap</span></span>
+                <span class="timeline-date">FY ${escapeHtml(gapFy)}</span>
+              </div>
+              <p class="timeline-desc">No Accounts or Annual Return filed for FY ${escapeHtml(gapFy)}. Never interpolated or treated as ₹0.</p>
+            </div>
+          </li>
+        `);
+      }
+    }
+    if (f._fy) lastFyStart = Math.max(lastFyStart ?? f._fy.startYear, f._fy.startYear);
+
     const dateLabel = f._date.valid ? f._date.iso : `Invalid date (${f.filed || 'missing'})`;
     const fyLabel = f._fy ? ` · FY ${f._fy.label}` : '';
     const desc = describeFiling(f);
-    return `
+    items.push(`
       <li class="timeline-item">
         <div class="timeline-card">
           <div class="timeline-top">
@@ -170,8 +191,8 @@ function renderTimeline(story) {
           <p class="timeline-desc">${escapeHtml(desc)}</p>
         </div>
       </li>
-    `;
-  });
+    `);
+  }
 
   return `<ol class="timeline-list">${items.join('')}</ol>`;
 }
