@@ -20,6 +20,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html, body {
   margin: 0;
   padding: 0;
@@ -539,3 +543,127 @@ textarea#json-paste-input {
 .skeleton-title { height: 2.2rem; width: 55%; margin-bottom: 1rem; }
 .skeleton-lead { height: 5.5rem; width: 100%; margin-bottom: 2rem; }
 .skeleton-card { height: 6.5rem; }
+
+/* Chart Mode Controls */
+.chart-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.segmented-group {
+  display: inline-flex;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 2px;
+}
+.seg-btn {
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.35rem 0.75rem;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.seg-btn.is-active {
+  background: var(--ink);
+  color: #fff;
+}
+
+/* Clickable Filing IDs */
+.filing-link {
+  background: var(--accent-soft);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 0.1rem 0.42rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.filing-link:hover {
+  background: var(--ink);
+  color: #fff;
+}
+
+/* Timeline Details */
+.timeline-details {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+}
+.timeline-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+}
+.timeline-details ul {
+  margin: 0.45rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--ink-muted);
+}
+
+/* Evidence Drawer */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 54, 40, 0.35);
+  z-index: 90;
+}
+.evidence-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: min(440px, 100vw);
+  height: 100vh;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem;
+  overflow-y: auto;
+}
+.drawer-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--border);
+}
+.drawer-header h2 {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-serif);
+  font-size: 1.3rem;
+}
+.drawer-body {
+  padding-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  font-size: 0.9rem;
+}
+.drawer-kv {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem 0.9rem;
+}
+.drawer-kv dt {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+  font-weight: 700;
+}
+.drawer-kv dd {
+  margin: 0.2rem 0 0;
+  font-weight: 600;
+}

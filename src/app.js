@@ -1,5 +1,5 @@
 import { parseFilingsInput } from './parser.js';
-import { formatIndianCurrency, formatPercent } from './normalizer.js';
+import { formatIndianCurrency, formatPercent, toINR } from './normalizer.js';
 import { analyzeDataQuality } from './quality.js';
 import { buildCompanyStory } from './story.js';
 import { renderFinancialChart, renderSelectedYearPanel } from './charts.js';
@@ -8,6 +8,7 @@ const DEFAULT_DATA_URL = './data/filings.json';
 
 let currentStory = null;
 let selectedYearIndex = 0;
+let chartMode = 'both';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -30,7 +31,7 @@ function renderApp(story) {
   const isLoss = latest && latest._profInr < 0;
   const marginDisplay = story.latestMargin !== null ? `${story.latestMargin.toFixed(1)}%` : '—';
   const yoyDisplay = story.latestRevYoY !== null
-    ? (story.latestYoYFlagged ? 'Anomaly-affected YoY (see details)' : `${formatPercent(story.latestRevYoY)} YoY`)
+    ? (story.latestYoYFlagged ? 'Growth needs review' : `${formatPercent(story.latestRevYoY)} YoY`)
     : 'No prior-year comparison';
 
   root.innerHTML = `
@@ -51,7 +52,7 @@ function renderApp(story) {
       <article class="kpi-card">
         <div class="kpi-label">Latest Net Profit</div>
         <div class="kpi-value ${isLoss ? 'is-loss' : ''}">${escapeHtml(profDisplay)}</div>
-        <div class="kpi-sub">${latest ? `Filing ${escapeHtml(latest.id)}` : '—'}</div>
+        <div class="kpi-sub">${latest ? `Filing <button type="button" class="filing-link" data-filing-id="${escapeHtml(latest.id)}">${escapeHtml(latest.id)}</button>` : '—'}</div>
       </article>
       <article class="kpi-card">
         <div class="kpi-label">Net Margin</div>
@@ -71,11 +72,18 @@ function renderApp(story) {
         <p class="section-sub">Select any year bar to inspect exact figures and filing details.</p>
       </div>
       <div class="chart-card">
-        <div class="chart-legend" aria-hidden="true">
-          <span class="legend-item"><span class="swatch swatch-rev"></span> Revenue</span>
-          <span class="legend-item"><span class="swatch swatch-prof"></span> Profit</span>
-          <span class="legend-item"><span class="swatch swatch-loss"></span> Loss</span>
-          <span class="legend-item"><span class="swatch swatch-warn"></span> Flagged / Missing</span>
+        <div class="chart-controls">
+          <div class="chart-legend" aria-hidden="true">
+            <span class="legend-item"><span class="swatch swatch-rev"></span> Revenue</span>
+            <span class="legend-item"><span class="swatch swatch-prof"></span> Profit</span>
+            <span class="legend-item"><span class="swatch swatch-loss"></span> Loss</span>
+            <span class="legend-item"><span class="swatch swatch-warn"></span> Flagged / Missing</span>
+          </div>
+          <div class="segmented-group" role="group" aria-label="Chart metric mode">
+            <button type="button" class="seg-btn ${chartMode === 'both' ? 'is-active' : ''}" data-mode="both">Both</button>
+            <button type="button" class="seg-btn ${chartMode === 'revenue' ? 'is-active' : ''}" data-mode="revenue">Revenue</button>
+            <button type="button" class="seg-btn ${chartMode === 'profit' ? 'is-active' : ''}" data-mode="profit">Profit</button>
+          </div>
         </div>
         <div id="chart-container"></div>
         <div id="selected-year-panel" class="selected-year-panel" aria-live="polite"></div>
@@ -118,9 +126,28 @@ function renderApp(story) {
 
   const updateSelection = (idx) => {
     selectedYearIndex = idx;
-    renderFinancialChart(chartContainer, story.chartSeries, selectedYearIndex, updateSelection);
+    renderFinancialChart(chartContainer, story.chartSeries, selectedYearIndex, updateSelection, chartMode);
     renderSelectedYearPanel(selectedPanel, story.chartSeries[selectedYearIndex]);
   };
+
+  root.querySelectorAll('.seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      chartMode = btn.getAttribute('data-mode');
+      root.querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('is-active', b === btn));
+      updateSelection(selectedYearIndex);
+    });
+  });
+
+  root.querySelectorAll('[data-jump-fy]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const fy = btn.getAttribute('data-jump-fy');
+      const idx = story.chartSeries.findIndex((s) => s.fy === fy);
+      if (idx >= 0) {
+        updateSelection(idx);
+        document.getElementById('chart-heading')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  });
 
   updateSelection(selectedYearIndex);
 }
@@ -136,22 +163,30 @@ function renderQualitySection(story) {
   return `
     <div class="quality-grid">
       ${list
-        .map(
-          (f) => `
+        .map((f) => {
+          const idButtons = f.filingIds.length > 0
+            ? f.filingIds.map((id) => `<button type="button" class="filing-link" data-filing-id="${escapeHtml(id)}">${escapeHtml(id)}</button>`).join(' ')
+            : 'Gap';
+          const fyMatch = /\b(\d{4}-\d{2})\b/.exec(f.title) || /\b(\d{4}-\d{2})\b/.exec(f.detected);
+          const jumpBtn = fyMatch && story.chartSeries.some((s) => s.fy === fyMatch[1])
+            ? `<button type="button" class="btn-text" data-jump-fy="${escapeHtml(fyMatch[1])}">Show FY ${escapeHtml(fyMatch[1])} in chart →</button>`
+            : '';
+          return `
         <article class="quality-card">
           <div class="quality-card-top">
             <span class="badge badge-${escapeHtml(f.severity)}">${escapeHtml(f.category)}</span>
-            <span class="timeline-date">${f.filingIds.length > 0 ? escapeHtml(f.filingIds.join(', ')) : 'Gap'}</span>
+            <span class="timeline-date">${idButtons}</span>
           </div>
           <h3>${escapeHtml(f.title)}</h3>
           <p class="quality-detail">${escapeHtml(f.detected)}</p>
           <div class="quality-meta">
             <div><strong>Handled:</strong> ${escapeHtml(f.handled)}</div>
             <div><strong>Uncertainty:</strong> ${escapeHtml(f.uncertainty)}</div>
+            ${jumpBtn ? `<div>${jumpBtn}</div>` : ''}
           </div>
         </article>
-      `
-        )
+      `;
+        })
         .join('')}
     </div>
   `;
@@ -341,6 +376,67 @@ function setupImportUI() {
     toggleBtn.setAttribute('aria-expanded', 'false');
   });
 }
+
+function openEvidenceDrawer(filingId) {
+  if (!currentStory) return;
+  const filing = currentStory.timeline.find((f) => f.id === filingId);
+  if (!filing) return;
+
+  const drawer = document.getElementById('evidence-drawer');
+  const backdrop = document.getElementById('drawer-backdrop');
+  const title = document.getElementById('drawer-title');
+  const body = document.getElementById('drawer-body');
+
+  title.textContent = `${filing.form} (${filing.id})`;
+
+  const rows = [
+    ['Filing ID', filing.id],
+    ['Form Type', filing.form],
+    ['Filed Date (Raw → ISO)', `${filing.filed || '—'} → ${filing._date.valid ? filing._date.iso : 'Invalid'}`],
+    ['Financial Year', filing._fy ? `FY ${filing._fy.label}` : 'N/A (Corporate event)'],
+    ['Summary', describeFiling(filing)],
+  ];
+
+  if (filing.form.toLowerCase() === 'accounts') {
+    rows.push(['Original Reported', `Revenue: ${filing.revenue} ${filing.unit || ''} | Profit: ${filing.profit} ${filing.unit || ''}`]);
+    const rev = toINR(filing.revenue, filing.unit);
+    const prof = toINR(filing.profit, filing.unit);
+    if (rev.valid && prof.valid) {
+      rows.push(['Normalized INR', `Revenue: ${formatIndianCurrency(rev.inr)} | Profit: ${formatIndianCurrency(prof.inr)}`]);
+    }
+    if (filing._wasRevised) {
+      rows.push(['Revision Status', `Revised filing (supersedes ${filing._supersededIds.join(', ')})`]);
+    }
+  }
+
+  body.innerHTML = rows
+    .map(([k, v]) => `<dl class="drawer-kv"><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd></dl>`)
+    .join('');
+
+  drawer.hidden = false;
+  backdrop.hidden = false;
+  document.getElementById('close-drawer-btn')?.focus();
+}
+
+function closeEvidenceDrawer() {
+  document.getElementById('evidence-drawer').hidden = true;
+  document.getElementById('drawer-backdrop').hidden = true;
+}
+
+document.addEventListener('click', (e) => {
+  const link = e.target.closest('.filing-link');
+  if (link) {
+    openEvidenceDrawer(link.getAttribute('data-filing-id'));
+  }
+});
+
+document.getElementById('close-drawer-btn')?.addEventListener('click', closeEvidenceDrawer);
+document.getElementById('drawer-backdrop')?.addEventListener('click', closeEvidenceDrawer);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !document.getElementById('evidence-drawer').hidden) {
+    closeEvidenceDrawer();
+  }
+});
 
 setupImportUI();
 loadDefault();

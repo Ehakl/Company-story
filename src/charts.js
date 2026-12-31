@@ -3,7 +3,7 @@ import { formatIndianCurrency, formatPercent } from './normalizer.js';
 /**
  * Renders an accessible, interactive SVG chart for Revenue & Profit/Loss by financial year.
  */
-export function renderFinancialChart(container, chartSeries, selectedIndex, onSelect) {
+export function renderFinancialChart(container, chartSeries, selectedIndex, onSelect, mode = 'both') {
   if (!chartSeries || chartSeries.length === 0) {
     container.innerHTML = '<p class="section-sub">No Accounts filings available to chart.</p>';
     return;
@@ -18,9 +18,12 @@ export function renderFinancialChart(container, chartSeries, selectedIndex, onSe
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
 
-  const values = chartSeries.flatMap((d) =>
-    d.missing ? [0] : [d.revenueInr || 0, d.profitInr || 0, 0]
-  );
+  const values = chartSeries.flatMap((d) => {
+    if (d.missing) return [0];
+    if (mode === 'revenue') return [d.revenueInr || 0, 0];
+    if (mode === 'profit') return [d.profitInr || 0, 0];
+    return [d.revenueInr || 0, d.profitInr || 0, 0];
+  });
   const maxVal = Math.max(...values, 1);
   const minVal = Math.min(...values, 0);
   const range = maxVal - minVal || 1;
@@ -71,13 +74,20 @@ export function renderFinancialChart(container, chartSeries, selectedIndex, onSe
       const profH = Math.max(2, Math.abs(yFor(profVal) - zeroY));
       const profColor = profVal >= 0 ? '#5a9a78' : '#b91c1c';
 
+      const revBar = mode !== 'profit'
+        ? `<rect x="${mode === 'revenue' ? cx - barW / 2 : cx - barW - 2}" y="${revY}" width="${barW}" height="${revH}" rx="3" fill="#143628" />`
+        : '';
+      const profBar = mode !== 'revenue'
+        ? `<rect x="${mode === 'profit' ? cx - barW / 2 : cx + 2}" y="${profY}" width="${barW}" height="${profH}" rx="3" fill="${profColor}" />`
+        : '';
+
       return `
         <g class="year-bar-group ${isSelected ? 'is-selected' : ''}" data-index="${idx}"
            tabindex="0" role="button"
            aria-label="FY ${d.fy}: Revenue ${formatIndianCurrency(d.revenueInr)}, Profit ${formatIndianCurrency(d.profitInr)}">
-          <rect class="bar-bg" x="${cx - slotW * 0.42}" y="${padTop}" width="${slotW * 0.84}" height="${plotH}" rx="6" fill="transparent" />
-          <rect x="${cx - barW - 2}" y="${revY}" width="${barW}" height="${revH}" rx="3" fill="#143628" />
-          <rect x="${cx + 2}" y="${profY}" width="${barW}" height="${profH}" rx="3" fill="${profColor}" />
+          <rect class="bar-bg" x="${cx - slotW * 0.44}" y="${padTop}" width="${slotW * 0.88}" height="${plotH}" rx="6" fill="transparent" />
+          ${revBar}
+          ${profBar}
           ${d.hasAnomaly ? `<circle cx="${cx}" cy="${padTop + 8}" r="4" fill="#92400e"><title>Flagged anomaly</title></circle>` : ''}
           <text x="${cx}" y="${height - 16}" text-anchor="middle" font-size="11" fill="#143628" font-weight="${isSelected ? '700' : '500'}">${d.fy}</text>
         </g>
@@ -130,7 +140,7 @@ export function renderSelectedYearPanel(panel, item) {
   panel.innerHTML = `
     <div>
       <h3>FY ${item.fy} ${item.wasRevised ? '<span class="badge badge-medium">Revised</span>' : ''} ${item.hasAnomaly ? '<span class="badge badge-high">Anomaly Flagged</span>' : ''}</h3>
-      <p class="section-sub">Filing ${item.filingId} · Filed ${item.filedDate} · Reported in ${item.unit}</p>
+      <p class="section-sub">Filing <button type="button" class="filing-link" data-filing-id="${item.filingId}">${item.filingId}</button> · Filed ${item.filedDate} · Reported in ${item.unit}</p>
     </div>
     <div class="selected-year-stats">
       <div><strong>Revenue:</strong> ${formatIndianCurrency(item.revenueInr)}</div>
