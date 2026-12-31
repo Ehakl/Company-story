@@ -122,7 +122,9 @@ export function renderSelectedYearPanel(panel, item) {
     return;
   }
 
-  const yoyText = item.yoyRevPct !== null ? formatPercent(item.yoyRevPct) : 'N/A (no prior consecutive year)';
+  const yoyText = item.yoyRevPct !== null
+    ? `${formatPercent(item.yoyRevPct)}${item.yoyFlagged ? ' (anomaly-affected)' : ''}`
+    : 'N/A (no prior consecutive year)';
   const marginText = item.marginPct !== null ? `${item.marginPct.toFixed(1)}%` : '—';
 
   panel.innerHTML = `

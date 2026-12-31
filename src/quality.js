@@ -195,8 +195,8 @@ export function analyzeDataQuality(parsed) {
           title: `Unusual ${((1 - dropRatio) * 100).toFixed(1)}% revenue drop in FY ${curr._fy.label}`,
           detected: `Filing ${curr.id} reports revenue of ${formatIndianCurrency(curr._revInr)} (unit: "${curr.unit}"), down from ${formatIndianCurrency(prev._revInr)} in FY ${prev._fy.label}${rebounds ? `, followed by ${formatIndianCurrency(next._revInr)} in FY ${next._fy.label}` : ''}. If "${curr.unit}" was mislabeled and meant "crores", revenue would be ${formatIndianCurrency(curr.revenue * 1e7)}.`,
           filingIds: [prev.id, curr.id, ...(rebounds ? [next.id] : [])],
-          handled: `Preserved the reported figure (${formatIndianCurrency(curr._revInr)}) as filed without silently altering the unit, and flagged it prominently.`,
-          uncertainty: 'Yes — likely unit mislabeling in source filing, but cannot be corrected without the original MCA PDF.',
+          handled: `Preserved the reported figure (${formatIndianCurrency(curr._revInr)}) as filed without altering the unit, and flagged it prominently.`,
+          uncertainty: 'Yes — requires checking the original MCA filing.',
         });
       }
     }
@@ -226,7 +226,7 @@ export function analyzeDataQuality(parsed) {
         detected: `${repaid.id} records repayment of ${formatIndianCurrency(repaid.amount_inr)} to ${repaid.lender} on ${repaid._date.iso}, which is earlier than registration ${matchingReg.id} on ${matchingReg._date.iso}.`,
         filingIds: [matchingReg.id, repaid.id],
         handled: 'Preserved both filings as reported and flagged the chronological contradiction.',
-        uncertainty: 'Yes — one of the two filing dates (likely the repayment year) is erroneous.',
+        uncertainty: 'Yes — chronological order conflicts with registration date; requires original MCA records.',
       });
     }
   }

@@ -67,6 +67,8 @@ export function buildCompanyStory(parsed, quality) {
         : null;
 
     const hasAnomaly = findings.some((f) => f.id === `anomaly-${curr.id}`);
+    const prevHasAnomaly = prev ? findings.some((f) => f.id === `anomaly-${prev.id}`) : false;
+    const yoyFlagged = yoyRevPct !== null && (hasAnomaly || prevHasAnomaly);
 
     chartSeries.push({
       fy: curr._fy.label,
@@ -75,6 +77,7 @@ export function buildCompanyStory(parsed, quality) {
       profitInr: curr._profInr,
       marginPct: curr._revInr > 0 ? (curr._profInr / curr._revInr) * 100 : null,
       yoyRevPct,
+      yoyFlagged,
       filingId: curr.id,
       filedDate: curr._date.iso || curr.filed,
       wasRevised: curr._wasRevised,
@@ -86,12 +89,16 @@ export function buildCompanyStory(parsed, quality) {
   // Generate plain-English 60-second summary
   const summaryParagraphs = generateNarrative(company, deduplicated, canonicalAccounts, missingYears, findings);
 
+  const latestSeriesItem = chartSeries.length > 0 ? chartSeries[chartSeries.length - 1] : null;
+  const latestYoYFlagged = latestSeriesItem ? Boolean(latestSeriesItem.yoyFlagged) : false;
+
   return {
     company,
     note,
     latestAccount,
     latestMargin,
     latestRevYoY,
+    latestYoYFlagged,
     chartSeries,
     timeline,
     summaryParagraphs,

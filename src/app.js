@@ -29,7 +29,9 @@ function renderApp(story) {
   const profDisplay = latest ? formatIndianCurrency(latest._profInr) : '—';
   const isLoss = latest && latest._profInr < 0;
   const marginDisplay = story.latestMargin !== null ? `${story.latestMargin.toFixed(1)}%` : '—';
-  const yoyDisplay = story.latestRevYoY !== null ? `${formatPercent(story.latestRevYoY)} YoY` : 'No prior-year comparison';
+  const yoyDisplay = story.latestRevYoY !== null
+    ? (story.latestYoYFlagged ? 'Anomaly-affected YoY (see details)' : `${formatPercent(story.latestRevYoY)} YoY`)
+    : 'No prior-year comparison';
 
   root.innerHTML = `
     <section class="hero" aria-labelledby="company-heading">
@@ -125,6 +127,9 @@ function renderApp(story) {
 
 function renderQualitySection(story) {
   const list = story._findings || [];
+  if (story.totalFilings === 0) {
+    return '<p class="section-sub">No filings available to assess.</p>';
+  }
   if (list.length === 0) {
     return '<p class="section-sub">No data-quality issues detected in this dataset.</p>';
   }
@@ -156,19 +161,29 @@ function renderTimeline(story) {
   if (story.timeline.length === 0) {
     return '<p class="section-sub">No filings to display.</p>';
   }
+
+  // Group filings by financial year (or calendar year when financial_year is null)
+  const groups = new Map();
+  for (const f of story.timeline) {
+    const key = f._fy ? `FY ${f._fy.label}` : (f._date.valid ? `${f._date.iso.slice(0, 4)} (Corporate Events)` : 'Undated Events');
+    const sortKey = f._fy ? f._fy.startYear * 10 + 1 : (f._date.valid ? Number(f._date.iso.slice(0, 4)) * 10 : 99999);
+    if (!groups.has(key)) groups.set(key, { key, sortKey, fyStart: f._fy ? f._fy.startYear : null, filings: [] });
+    groups.get(key).filings.push(f);
+  }
+
+  const sortedGroups = [...groups.values()].sort((a, b) => a.sortKey - b.sortKey);
   const items = [];
   let lastFyStart = null;
 
-  for (const f of story.timeline) {
-    if (f._fy && lastFyStart !== null && f._fy.startYear > lastFyStart + 1) {
-      for (let y = lastFyStart + 1; y < f._fy.startYear; y++) {
+  for (const g of sortedGroups) {
+    if (g.fyStart !== null && lastFyStart !== null && g.fyStart > lastFyStart + 1) {
+      for (let y = lastFyStart + 1; y < g.fyStart; y++) {
         const gapFy = `${y}-${String(y + 1).slice(-2)}`;
         items.push(`
           <li class="timeline-item is-gap">
             <div class="timeline-card">
               <div class="timeline-top">
-                <span class="timeline-form">Missing Financial Year <span class="badge badge-medium">Gap</span></span>
-                <span class="timeline-date">FY ${escapeHtml(gapFy)}</span>
+                <span class="timeline-form">FY ${escapeHtml(gapFy)} <span class="badge badge-medium">Missing Year</span></span>
               </div>
               <p class="timeline-desc">No Accounts or Annual Return filed for FY ${escapeHtml(gapFy)}. Never interpolated or treated as ₹0.</p>
             </div>
@@ -176,19 +191,26 @@ function renderTimeline(story) {
         `);
       }
     }
-    if (f._fy) lastFyStart = Math.max(lastFyStart ?? f._fy.startYear, f._fy.startYear);
+    if (g.fyStart !== null) lastFyStart = Math.max(lastFyStart ?? g.fyStart, g.fyStart);
 
-    const dateLabel = f._date.valid ? f._date.iso : `Invalid date (${f.filed || 'missing'})`;
-    const fyLabel = f._fy ? ` · FY ${f._fy.label}` : '';
-    const desc = describeFiling(f);
+    const summary = g.filings.map((f) => `${f.form} (${f.id})`).join(' · ');
+    const detailsHtml = g.filings.map((f) => {
+      const dateLabel = f._date.valid ? f._date.iso : `Invalid date (${f.filed || 'missing'})`;
+      return `<li><strong>${escapeHtml(f.form)}</strong> (${escapeHtml(f.id)}, ${escapeHtml(dateLabel)}): ${escapeHtml(describeFiling(f))}</li>`;
+    }).join('');
+
     items.push(`
       <li class="timeline-item">
         <div class="timeline-card">
           <div class="timeline-top">
-            <span class="timeline-form">${escapeHtml(f.form)} <span class="timeline-date">(${escapeHtml(f.id)})</span></span>
-            <span class="timeline-date">${escapeHtml(dateLabel)}${escapeHtml(fyLabel)}</span>
+            <span class="timeline-form">${escapeHtml(g.key)}</span>
+            <span class="timeline-date">${g.filings.length} filing${g.filings.length > 1 ? 's' : ''}</span>
           </div>
-          <p class="timeline-desc">${escapeHtml(desc)}</p>
+          <p class="timeline-desc">${escapeHtml(summary)}</p>
+          <details class="timeline-details">
+            <summary>View original filings (${g.filings.length})</summary>
+            <ul>${detailsHtml}</ul>
+          </details>
         </div>
       </li>
     `);
